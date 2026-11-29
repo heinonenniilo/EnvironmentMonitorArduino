@@ -16,6 +16,10 @@ namespace MqttBroker
 {
   #define MQTT_QOS1 1
   #define MQTT_BROKER_TIMEOUT_MS 3000
+  // TLS handshake needs more headroom than the socket timeout: verifying a
+  // multi-cert ECDSA/RSA chain can take several seconds on an ESP32. Must stay
+  // below the task watchdog timeout (15 s in main.cpp).
+  #define MQTT_BROKER_TLS_HANDSHAKE_TIMEOUT_MS 10000
   #define MQTT_BROKER_RECONNECT_INTERVAL_MS 5000
 
   #if MQTT_BROKER_USE_TLS
@@ -95,7 +99,9 @@ namespace MqttBroker
       #else
         Logger.Error("[MQTT] Root CA not configured: define USE_MQTT_ROOT_CA and mqtt_root_ca");
       #endif
-      brokerTransport.setHandshakeTimeout(MQTT_BROKER_TIMEOUT_MS / 1000);
+      brokerTransport.setHandshakeTimeout(MQTT_BROKER_TLS_HANDSHAKE_TIMEOUT_MS / 1000);
+      Logger.Info("[MQTT] TLS handshake timeout=" +
+        String(MQTT_BROKER_TLS_HANDSHAKE_TIMEOUT_MS) + " ms");
     #else
       Logger.Info("[MQTT] TLS disabled; connection and credentials are not encrypted");
     #endif
